@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#BDE9E6">
+  <meta name="description" content="Picnic Math — two calm, audio-first counting and fair-sharing games for ages 4–6. Make 10, share cookies, collect picnic goal stickers.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Picnic Math">
+  <title>Picnic Math — count, add, share</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/icons/icon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/home.css">
+  <link rel="stylesheet" href="css/game.css">
+  <link rel="stylesheet" href="css/share.css">
+  <link rel="stylesheet" href="css/overlays.css">
+</head>
+<body data-screen="home">
+
+  <!-- Reusable inline icons: no network needed -->
+  <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-star" viewBox="0 0 24 24">
+        <path d="M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5L2.6 9.3l6.5-.9L12 2.5z" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="i-spark" viewBox="0 0 24 24">
+        <path d="M12 1.8c.7 5.6 4.6 9.5 10.2 10.2-5.6.7-9.5 4.6-10.2 10.2C11.3 16.6 7.4 12.7 1.8 12 7.4 11.3 11.3 7.4 12 1.8z" fill="currentColor"/>
+      </symbol>
+      <symbol id="i-sound" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 9.4h3.4L12.6 5v14l-5.2-4.4H4V9.4z" fill="currentColor"/>
+        <path d="M15.8 9.1a4.2 4.2 0 0 1 0 5.8M18.5 6.4a8 8 0 0 1 0 11.2"/>
+      </symbol>
+      <symbol id="i-mute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 9.4h3.4L12.6 5v14l-5.2-4.4H4V9.4z" fill="currentColor"/>
+        <path d="M16.4 9.2l5 5.6M21.4 9.2l-5 5.6"/>
+      </symbol>
+      <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 6.2C10.2 4.8 7.4 4.4 4 5v13.2c3.4-.6 6.2-.2 8 1.2 1.8-1.4 4.6-1.8 8-1.2V5c-3.4-.6-6.2-.2-8 1.2z" fill="currentColor" fill-opacity=".12"/>
+        <path d="M12 6.2v13.2M7.6 8.8c1.2 0 2.4.2 3.2.7M7.6 12c1.2 0 2.4.2 3.2.7M16.4 8.8c-1.2 0-2.4.2-3.2.7M16.4 12c-1.2 0-2.4.2-3.2.7"/>
+      </symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M19.5 12a7.5 7.5 0 1 1-2.1-5.2"/>
+        <path d="M19.7 4.6v4.7h-4.7"/>
+      </symbol>
+      <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+        <path d="M6 6l12 12M18 6L6 18"/>
+      </symbol>
+      <symbol id="i-volume" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 9.4h3.4L12.6 5v14l-5.2-4.4H4V9.4z" fill="currentColor"/>
+        <path d="M15.8 9.1a4.2 4.2 0 0 1 0 5.8M18.5 6.4a8 8 0 0 1 0 11.2"/>
+      </symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4.5 12h15M13.5 6l6 6-6 6"/>
+      </symbol>
+      <symbol id="i-bee" viewBox="0 0 80 64">
+        <ellipse cx="31" cy="21" rx="15" ry="10" transform="rotate(-28 31 21)" fill="#FFFDF6" stroke="#21372D" stroke-width="3"/>
+        <ellipse cx="49" cy="19" rx="14" ry="9" transform="rotate(25 49 19)" fill="#FFFDF6" stroke="#21372D" stroke-width="3"/>
+        <path d="M19 40l-10 4 10 5" fill="#21372D" stroke="#21372D" stroke-width="2.2" stroke-linejoin="round"/>
+        <ellipse cx="41" cy="38" rx="21" ry="14.5" fill="#FFD15C" stroke="#21372D" stroke-width="3.3"/>
+        <path d="M31 26.5c-3.2 6.4-3.2 15 0 23M43.5 25c-3.2 7.6-3.2 19 0 26.5" stroke="#21372D" stroke-width="5" stroke-linecap="round" fill="none"/>
+        <circle cx="61" cy="35" r="10" fill="#21372D"/>
+        <circle cx="64.5" cy="32.5" r="2.3" fill="#FFF7E2"/>
+        <path d="M62 23c2-5 6-7.4 10.5-6.2M66.5 25.5c3-3 7-3.2 9.5-1.5" stroke="#21372D" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+        <path d="M45 51.5c3.4 2 7 2 10.2.4" stroke="#21372D" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+      </symbol>
+      <symbol id="i-daisy" viewBox="0 0 60 90">
+        <path d="M30 85V42" stroke="#2E6B4B" stroke-width="4" stroke-linecap="round" fill="none"/>
+        <path d="M30 66c-9-1-14-6-15-13 8 .5 13 5 15 13zM30 57c8-1 12-5 14-11-7 0-12 4-14 11z" fill="#2E6B4B"/>
+        <g fill="#FFF7E2" stroke="#21372D" stroke-width="2.4">
+          <ellipse cx="30" cy="16" rx="7" ry="11"/>
+          <ellipse cx="30" cy="16" rx="7" ry="11" transform="rotate(60 30 28)"/>
+          <ellipse cx="30" cy="16" rx="7" ry="11" transform="rotate(120 30 28)"/>
+          <ellipse cx="30" cy="16" rx="7" ry="11" transform="rotate(180 30 28)"/>
+          <ellipse cx="30" cy="16" rx="7" ry="11" transform="rotate(240 30 28)"/>
+          <ellipse cx="30" cy="16" rx="7" ry="11" transform="rotate(300 30 28)"/>
+        </g>
+        <circle cx="30" cy="28" r="9" fill="#FFD15C" stroke="#21372D" stroke-width="2.6"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <a class="skip-link" href="#main">Skip to play</a>
+
+  <!-- The sunny world behind the app -->
+  <div class="world" aria-hidden="true">
+    <div class="sun">
+      <div class="sun-rays"></div>
+      <svg class="sun-face" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="31" fill="#FFD15C" stroke="#21372D" stroke-width="3.2"/>
+        <circle cx="40" cy="46" r="2.9" fill="#21372D"/>
+        <circle cx="60" cy="46" r="2.9" fill="#21372D"/>
+        <path d="M39.5 58c4.4 5.2 12.6 5.2 17 0" fill="none" stroke="#21372D" stroke-width="3.2" stroke-linecap="round"/>
+        <ellipse cx="32" cy="55" rx="4.6" ry="3.2" fill="#F08B6A" opacity=".6"/>
+        <ellipse cx="68" cy="55" rx="4.6" ry="3.2" fill="#F08B6A" opacity=".6"/>
+      </svg>
+    </div>
+    <div class="cloud cloud-a"></div>
+    <div class="cloud cloud-b"></div>
+    <div class="cloud cloud-c"></div>
+    <div class="cloud cloud-d"></div>
+    <svg class="bee-free" viewBox="0 0 80 64"><use href="#i-bee"/></svg>
+    <svg class="hills" viewBox="0 0 1440 250" preserveAspectRatio="none">
+      <path d="M0 122 C 190 42 360 64 540 112 C 735 164 890 58 1100 80 C 1255 96 1372 142 1440 112 L1440 250 L0 250Z" fill="#8FCC80"/>
+      <path d="M0 160 C 230 105 425 154 650 164 C 860 173 1040 116 1240 134 C 1348 144 1408 162 1440 152 L1440 250 L0 250Z" fill="#5FA867"/>
+      <path d="M0 198 C 300 168 560 212 860 192 C 1080 178 1280 192 1440 182 L1440 250 L0 250Z" fill="#3B7F55"/>
+    </svg>
+    <svg class="flower flower-1" viewBox="0 0 60 90"><use href="#i-daisy"/></svg>
+    <svg class="flower flower-2" viewBox="0 0 60 90"><use href="#i-daisy"/></svg>
+    <svg class="flower flower-3" viewBox="0 0 60 90"><use href="#i-daisy"/></svg>
+    <svg class="flower flower-4" viewBox="0 0 60 90"><use href="#i-daisy"/></svg>
+    <svg class="flower flower-5" viewBox="0 0 60 90"><use href="#i-daisy"/></svg>
+  </div>
+
+  <div class="app">
+    <header class="topbar" id="topbar">
+      <button class="brand" id="brandBtn" type="button" aria-label="Picnic Math, back to all games">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40">
+            <circle cx="20" cy="20" r="8.6" fill="#FFD15C" stroke="#21372D" stroke-width="3"/>
+            <g stroke="#21372D" stroke-width="3" stroke-linecap="round">
+              <path d="M20 4.5v5M20 30.5v5M4.5 20h5M30.5 20h5M9 9l3.5 3.5M27.5 27.5L31 31M31 9l-3.5 3.5M12.5 27.5L9 31"/>
+            </g>
+          </svg>
+        </span>
+        <span class="brand-name">Picnic Math</span>
+      </button>
+
+      <div class="top-actions">
+        <button class="goal-chip" id="goalsBtn" type="button" aria-haspopup="dialog">
+          <svg class="icon" aria-hidden="true"><use href="#i-star"/></svg>
+          <span class="goal-chip-label">Goals</span>
+          <span class="goal-chip-count" id="goalChipCount">0/3</span>
+        </button>
+        <button class="top-btn" id="soundBtn" type="button" aria-label="Turn sound off" aria-pressed="true">
+          <svg class="icon icon-sound-on" aria-hidden="true"><use href="#i-sound"/></svg>
+          <svg class="icon icon-sound-off" aria-hidden="true"><use href="#i-mute"/></svg>
+        </button>
+        <button class="top-btn top-btn-grown" id="grownupsBtn" type="button" aria-haspopup="dialog" aria-label="For grown-ups">
+          <svg class="icon" aria-hidden="true"><use href="#i-book"/></svg>
+          <span class="grown-label">For grown-ups</span>
+        </button>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1"></main>
+  </div>
+
+  <div id="fxLayer" class="fx-layer" aria-hidden="true"></div>
+  <div id="modalRoot" class="modal-root"></div>
+
+  <noscript>
+    <div class="noscript">Picnic Math needs JavaScript switched on to play. Please enable it and reload.</div>
+  </noscript>
+
+  <script src="js/art.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/modals.js"></script>
+  <script src="js/add.js"></script>
+  <script src="js/share.js"></script>
+  <script src="js/boot.js"></script>
+</body>
+</html>

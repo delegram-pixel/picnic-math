@@ -1,0 +1,640 @@
+/* ==========================================================================
+   Picnic Math — game shell + Make 10
+   ========================================================================== */
+
+.game {
+  flex: 1;
+  display: flex;
+  padding: 4px clamp(12px, 2.2vw, 28px) clamp(14px, 2.2vh, 24px);
+  animation: screenIn 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+.game-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 1180px;
+  min-height: min(638px, calc(100vh - 108px));
+  min-height: min(638px, calc(100dvh - 108px));
+  margin: 0 auto;
+  padding: clamp(16px, 2.2vh, 24px) clamp(15px, 2.5vw, 34px) clamp(17px, 2.5vh, 28px);
+  overflow: hidden;
+  background-color: var(--cream);
+  background-image: radial-gradient(rgba(33, 55, 45, 0.045) 0.8px, transparent 0.9px);
+  background-size: 7px 7px;
+  border: 3px solid var(--ink);
+  border-radius: 38px;
+  box-shadow: 0 9px 0 var(--ink), 0 28px 42px rgba(33, 55, 45, 0.2);
+}
+
+.panel-ribbon {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 13px;
+  pointer-events: none;
+  background-color: var(--cream);
+  background-image:
+    linear-gradient(90deg, rgba(239, 93, 70, 0.92) 50%, transparent 50%),
+    linear-gradient(rgba(239, 93, 70, 0.92) 50%, transparent 50%);
+  background-size: 26px 26px;
+}
+.panel-ribbon.top {
+  top: 0;
+  border-bottom: 2.5px solid var(--ink);
+}
+.panel-ribbon.bottom {
+  bottom: 0;
+  border-top: 2.5px solid var(--ink);
+}
+
+/* Game header ------------------------------------------------------------- */
+
+.game-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(10px, 1.6vw, 22px);
+  margin: 9px 0 clamp(8px, 1.5vh, 16px);
+}
+
+.game-title-wrap {
+  min-width: max-content;
+  padding-left: 4px;
+}
+.game-kicker {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--tomato-deep);
+  font-weight: 900;
+  font-size: 0.78rem;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+}
+.game-share .game-kicker { color: var(--lake-deep); }
+.game-title {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-settings);
+  font-weight: 900;
+  font-size: clamp(2.1rem, 3.4vw, 2.9rem);
+  line-height: 0.88;
+  letter-spacing: -0.035em;
+}
+
+.prompt-bubble {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  min-height: 64px;
+  padding: 10px 16px 10px 68px;
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: 26px 26px 26px 10px;
+  box-shadow: 0 4px 0 rgba(33, 55, 45, 0.14);
+}
+.prompt-bubble::after {
+  content: "";
+  position: absolute;
+  left: 42px;
+  bottom: -11px;
+  z-index: -1;
+  width: 18px;
+  height: 18px;
+  background: var(--paper);
+  border-right: 3px solid var(--ink);
+  border-bottom: 3px solid var(--ink);
+  border-radius: 0 0 5px 0;
+  transform: rotate(45deg) skew(8deg, 8deg);
+}
+.prompt-bee {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  width: 46px;
+  height: 40px;
+  animation: beeHover 2.8s ease-in-out infinite;
+}
+.prompt-bee .icon {
+  width: 100%;
+  height: 100%;
+}
+.prompt-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+#promptText {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 800;
+  font-size: clamp(0.94rem, 1.25vw, 1.08rem);
+  line-height: 1.32;
+}
+#promptAction:empty { display: none; }
+
+.game-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Make 10 layout ---------------------------------------------------------- */
+
+.add-layout {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(140px, 185px) minmax(0, 1fr) minmax(140px, 190px);
+  align-items: center;
+  gap: clamp(10px, 2vw, 28px);
+  padding-bottom: 6px;
+}
+
+.station { min-width: 0; }
+
+.roll-station {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+/* Chunky wooden die */
+.die {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(92px, 8vw, 118px);
+  aspect-ratio: 1;
+  padding: 0;
+  background: linear-gradient(145deg, #fffcf2, #f5e3bf);
+  border: 4px solid var(--ink);
+  border-radius: 24px;
+  box-shadow: 0 8px 0 var(--ink), inset 0 -6px 0 rgba(33, 55, 45, 0.08);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: filter 0.15s ease;
+}
+.die.is-idle { animation: dieIdle 3.5s ease-in-out infinite; }
+.die.is-rolling { animation: dieRoll 0.68s cubic-bezier(0.3, 0.7, 0.35, 1) both; }
+.die.is-settled { animation: dieSettle 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.die:disabled { cursor: default; }
+.die:not(:disabled):hover { filter: brightness(1.03) drop-shadow(0 4px 0 rgba(33, 55, 45, 0.16)); }
+.die-q {
+  color: var(--tomato-deep);
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-settings);
+  font-weight: 900;
+  font-size: clamp(2.4rem, 3.4vw, 3.1rem);
+  line-height: 1;
+}
+
+.die-pips {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+.die .die-pips,
+.mini-die .die-pips {
+  width: 68%;
+  height: 68%;
+}
+.pip {
+  width: 74%;
+  aspect-ratio: 1;
+  background: var(--ink);
+  border-radius: 50%;
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.28);
+}
+.pip.is-one {
+  width: 92%;
+  background: var(--tomato-deep);
+}
+.pip.pos-1 { grid-area: 1 / 1; }
+.pip.pos-2 { grid-area: 1 / 2; }
+.pip.pos-3 { grid-area: 1 / 3; }
+.pip.pos-4 { grid-area: 2 / 1; }
+.pip.pos-5 { grid-area: 2 / 2; }
+.pip.pos-6 { grid-area: 2 / 3; }
+.pip.pos-7 { grid-area: 3 / 1; }
+.pip.pos-8 { grid-area: 3 / 2; }
+.pip.pos-9 { grid-area: 3 / 3; }
+
+.roll-btn {
+  width: 100%;
+  max-width: 188px;
+  padding-inline: 12px;
+}
+.roll-hint {
+  max-width: 16ch;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+}
+
+/* Ten-frame blanket */
+.frame-station {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(10px, 1.6vh, 16px);
+}
+.ten-frame {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: clamp(5px, 0.8vw, 9px);
+  width: min(100%, 560px, 68vh);
+  padding: clamp(8px, 1vw, 13px);
+  background: linear-gradient(145deg, #f1d9a9, #e7c88e);
+  border: 4px solid var(--ink);
+  border-radius: 26px;
+  box-shadow: 0 7px 0 var(--ink), inset 0 3px 0 rgba(255, 253, 246, 0.45);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+.ten-frame.is-drop-target {
+  transform: translateY(-3px);
+  box-shadow: 0 7px 0 var(--ink), 0 0 0 6px var(--butter), inset 0 3px 0 rgba(255, 253, 246, 0.45);
+}
+.cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1 / 1;
+  background-color: #fff9ea;
+  background-image:
+    linear-gradient(90deg, rgba(74, 160, 175, 0.19) 50%, transparent 50%),
+    linear-gradient(rgba(74, 160, 175, 0.19) 50%, transparent 50%);
+  background-size: 16px 16px;
+  border: 2px solid rgba(33, 55, 45, 0.28);
+  border-radius: clamp(8px, 1vw, 15px);
+  box-shadow: inset 0 2px 0 rgba(33, 55, 45, 0.08);
+  transition: transform 0.22s cubic-bezier(0.2, 1.4, 0.4, 1), background-color 0.2s ease, box-shadow 0.2s ease;
+}
+.cell.is-filled {
+  background-image: linear-gradient(135deg, #fffdf6, #fff3d8);
+}
+.cell.is-counting {
+  z-index: 2;
+  background-color: var(--butter);
+  background-image: none;
+  transform: translateY(-5px) scale(1.05);
+  box-shadow: 0 0 0 4px var(--tomato-deep), 0 7px 0 rgba(33, 55, 45, 0.25);
+}
+.fruit-tile {
+  display: block;
+  width: 84%;
+  height: 84%;
+  filter: drop-shadow(0 4px 0 rgba(33, 55, 45, 0.18));
+}
+.fruit-tile .fruit-art {
+  width: 100%;
+  height: 100%;
+}
+.fruit-tile.is-new {
+  animation: fruitPop 0.55s cubic-bezier(0.2, 1.55, 0.4, 1) both;
+}
+
+/* Waiting fruit tray */
+.tray-station {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.tray-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-left: 4px;
+  color: var(--ink-soft);
+  font-weight: 900;
+  font-size: 0.82rem;
+  line-height: 1.2;
+}
+.tray-label::before {
+  content: "";
+  width: 18px;
+  height: 3px;
+  flex: 0 0 18px;
+  background: var(--tomato);
+  border-radius: 999px;
+}
+.fruit-tray {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  justify-content: center;
+  gap: 8px;
+  min-height: clamp(190px, 25vh, 236px);
+  max-height: 272px;
+  padding: 12px 10px;
+  background: rgba(255, 253, 246, 0.62);
+  border: 3px dashed rgba(33, 55, 45, 0.35);
+  border-radius: 28px;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+}
+.fruit-tray.is-drop-target {
+  background: rgba(255, 209, 92, 0.22);
+  border-color: var(--tomato-deep);
+  transform: translateY(-2px);
+}
+.tray-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 150px;
+  color: rgba(33, 55, 45, 0.55);
+  font-size: 0.82rem;
+  font-weight: 800;
+  line-height: 1.25;
+  text-align: center;
+}
+.tray-empty svg {
+  width: 54px;
+  height: 54px;
+  opacity: 0.75;
+}
+.fruit-btn {
+  display: grid;
+  place-items: center;
+  width: clamp(50px, 4.4vw, 62px);
+  aspect-ratio: 1;
+  padding: 4px;
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+  border-radius: 50%;
+  box-shadow: 0 4px 0 var(--ink);
+  cursor: grab;
+  touch-action: none;
+  animation: fruitBob 2.6s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * -0.35s);
+  transition: box-shadow 0.15s ease, filter 0.15s ease;
+}
+.fruit-btn:hover {
+  box-shadow: 0 6px 0 var(--ink);
+  filter: brightness(1.04);
+}
+.fruit-btn svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.fruit-btn.is-new {
+  animation: fruitPop 0.55s cubic-bezier(0.2, 1.55, 0.4, 1) both;
+}
+.fruit-btn.is-dragging {
+  opacity: 0.22;
+}
+
+/* Equation ticket */
+.equation-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 10px;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 56px;
+  margin: 0 auto;
+  padding: 6px 20px 8px;
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+  border-radius: 18px;
+  box-shadow: 0 4px 0 rgba(33, 55, 45, 0.16);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-variation-settings: var(--display-settings);
+  font-weight: 800;
+  font-size: clamp(1.45rem, 2.4vw, 2.05rem);
+  line-height: 1;
+}
+.equation-card.is-empty {
+  background: transparent;
+  border-style: dashed;
+  box-shadow: none;
+}
+.equation-card.is-fresh {
+  animation: eqPop 0.5s cubic-bezier(0.2, 1.45, 0.4, 1) both;
+}
+.equation-empty {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink-soft);
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: 0.86rem;
+  line-height: 1.3;
+}
+.equation-empty .icon {
+  width: 17px;
+  height: 17px;
+  color: var(--tomato);
+}
+.eq-num { color: var(--eq-color, var(--ink)); }
+.eq-op {
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+.eq-total {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.5em;
+  padding: 0 0.14em 0.04em;
+  background: var(--butter);
+  border: 2.5px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 0 3px 0 var(--ink);
+}
+.eq-total.is-ten {
+  background: var(--tomato);
+  color: var(--cream);
+}
+.eq-word {
+  color: var(--ink-soft);
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: 0.92rem;
+}
+
+/* Game keyframes ---------------------------------------------------------- */
+
+@keyframes screenIn {
+  from { opacity: 0; transform: translateY(12px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes dieIdle {
+  0%, 100% { transform: translateY(0) rotate(-2.5deg); }
+  50% { transform: translateY(-7px) rotate(2.5deg); }
+}
+@keyframes dieRoll {
+  0% { transform: translateY(0) rotate(0deg) scale(1); }
+  18% { transform: translateY(-48px) rotate(105deg) scale(1.06); }
+  48% { transform: translateY(4px) rotate(235deg) scale(0.97); }
+  70% { transform: translateY(-18px) rotate(315deg) scale(1.02); }
+  100% { transform: translateY(0) rotate(360deg) scale(1); }
+}
+@keyframes dieSettle {
+  0% { transform: scale(1.1) rotate(-4deg); }
+  60% { transform: scale(0.96) rotate(2deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+@keyframes fruitBob {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-6px) rotate(3deg); }
+}
+@keyframes fruitPop {
+  0% { transform: scale(0.2) rotate(-25deg); opacity: 0; }
+  70% { transform: scale(1.12) rotate(6deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+@keyframes eqPop {
+  0% { transform: scale(0.82) rotate(-2.5deg); }
+  55% { transform: scale(1.06) rotate(1.5deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+/* Game shell responsive --------------------------------------------------- */
+
+@media (max-width: 880px) {
+  .add-layout {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    grid-template-areas:
+      "frame frame"
+      "roll tray";
+    align-items: start;
+    row-gap: 16px;
+    column-gap: 16px;
+  }
+  .frame-station { grid-area: frame; }
+  .roll-station { grid-area: roll; gap: 12px; padding-top: 4px; }
+  .tray-station { grid-area: tray; }
+  .ten-frame { width: min(100%, 500px); }
+  .fruit-tray {
+    min-height: 156px;
+    max-height: none;
+  }
+  .tray-empty { min-height: 128px; }
+  .roll-hint { display: none; }
+}
+
+@media (max-width: 760px) {
+  .game {
+    padding: 2px 10px 14px;
+  }
+  .game-panel {
+    min-height: 0;
+    padding: 17px 13px 19px;
+    border-radius: 30px;
+    box-shadow: 0 7px 0 var(--ink), 0 22px 34px rgba(33, 55, 45, 0.18);
+  }
+  .panel-ribbon { height: 11px; background-size: 22px 22px; }
+  .game-head {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "title tools"
+      "prompt prompt";
+    row-gap: 10px;
+    margin-top: 6px;
+  }
+  .game-title-wrap { grid-area: title; }
+  .game-tools { grid-area: tools; }
+  .prompt-bubble {
+    grid-area: prompt;
+    min-height: 58px;
+    padding: 9px 12px 9px 58px;
+    border-radius: 22px 22px 22px 9px;
+  }
+  .prompt-bubble::after { left: 35px; }
+  .prompt-bee { left: 10px; width: 40px; height: 35px; }
+  .prompt-bee .icon { width: 100%; height: 100%; }
+  .game-title { font-size: clamp(1.9rem, 6vw, 2.5rem); }
+  .game-kicker { font-size: 0.72rem; }
+}
+
+@media (max-width: 560px) {
+  .game { padding: 2px 8px 12px; }
+  .game-panel {
+    padding: 16px 10px 18px;
+    border-width: 2.5px;
+    border-radius: 26px;
+  }
+  .add-layout {
+    column-gap: 10px;
+    row-gap: 14px;
+  }
+  .ten-frame {
+    gap: 5px;
+    padding: 7px;
+    border-width: 3px;
+    border-radius: 19px;
+    box-shadow: 0 5px 0 var(--ink), inset 0 3px 0 rgba(255, 253, 246, 0.45);
+  }
+  .cell { border-radius: 8px; border-width: 1.5px; background-size: 10px 10px; }
+  .fruit-tile { width: 90%; height: 90%; }
+  .die { width: 82px; border-width: 3px; border-radius: 19px; box-shadow: 0 6px 0 var(--ink), inset 0 -5px 0 rgba(33, 55, 45, 0.08); }
+  .roll-station { gap: 11px; padding-top: 2px; }
+  .roll-btn { font-size: 0.9rem; padding: 10px 8px 11px; border-width: 2.5px; max-width: 150px; }
+  .fruit-tray {
+    min-height: 128px;
+    padding: 10px 7px;
+    gap: 6px;
+    border-width: 2.5px;
+    border-radius: 21px;
+  }
+  .tray-empty { min-height: 104px; font-size: 0.74rem; gap: 4px; padding-inline: 2px; }
+  .tray-empty svg { width: 40px; height: 40px; }
+  .fruit-btn { width: 50px; padding: 3px; border-width: 2px; box-shadow: 0 3px 0 var(--ink); }
+  .tray-label { font-size: 0.76rem; gap: 5px; }
+  .tray-label::before { width: 12px; flex-basis: 12px; }
+  .equation-card {
+    gap: 6px 8px;
+    min-height: 46px;
+    padding: 5px 14px 6px;
+    font-size: 1.42rem;
+    border-radius: 15px;
+  }
+  .equation-empty { font-size: 0.76rem; }
+  .eq-total { border-radius: 10px; border-width: 2px; }
+  .frame-station { gap: 10px; }
+}
+
+@media (max-width: 380px) {
+  .fruit-btn { width: 44px; }
+  .die { width: 74px; }
+  .roll-btn { max-width: 138px; font-size: 0.84rem; }
+  .fruit-tray { min-height: 120px; }
+  .game-tools { gap: 6px; }
+  .tool-btn { padding: 8px 11px 9px 9px; font-size: 0.8rem; }
+  .icon-btn { width: 36px; height: 36px; flex-basis: 36px; }
+}
+
+@media (max-height: 690px) and (min-width: 881px) {
+  .game-panel { min-height: 0; padding-top: 16px; padding-bottom: 18px; }
+  .ten-frame { width: min(100%, 500px, 60vh); }
+  .fruit-tray { min-height: 172px; }
+  .die { width: 96px; }
+  .game-head { margin-bottom: 8px; }
+}

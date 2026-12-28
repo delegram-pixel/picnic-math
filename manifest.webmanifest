@@ -1,0 +1,33 @@
+{
+  "name": "Picnic Math — Count it. Add it. Share it.",
+  "short_name": "Picnic Math",
+  "description": "Two calm, audio-first counting and fair-sharing games for little number brains. Make 10, share cookies fairly, and collect daily picnic stickers.",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#97dbe5",
+  "theme_color": "#bde9e6",
+  "categories": ["education", "kids", "games"],
+  "icons": [
+    {
+      "src": "assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
