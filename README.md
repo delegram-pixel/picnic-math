@@ -10,11 +10,15 @@ Everything is local: plain HTML, CSS, and JavaScript, original inline SVG art, b
 
 ## Run it
 
-**Option A — just open it**
+**Option A — play online (any device)**
 
-Double-click `index.html`. It runs straight from the file system in Chrome, Edge, Firefox, and Safari.
+Open **<https://delegram-pixel.github.io/picnic-math/>** on a phone, tablet, or computer. Add it to the home screen and it behaves like an app — full screen, its own sun icon, and it keeps working offline after the first visit.
 
-**Option B — tiny local server (best for tablets on your Wi-Fi)**
+**Option B — just open it**
+
+Double-click `index.html`. It runs straight from the file system in Chrome, Edge, Firefox, and Safari. (Offline install and home-screen install need the hosted HTTPS link above or a local server.)
+
+**Option C — tiny local server (best for tablets on your Wi-Fi)**
 
 ```bash
 cd picnic-math
@@ -23,13 +27,29 @@ python3 -m http.server 8765
 
 Then open <http://localhost:8765> on the computer, or `http://<computer-ip>:8765` on a tablet/phone on the same network.
 
-**On a tablet**
-
-- Turn the volume up and tap the screen once — browsers only allow sound and speech after a tap.
-- "Add to Home Screen" in the browser menu gives it a full-screen, app-like launch with the sun favicon.
-- Landscape or portrait both work; portrait tablet is the sweet spot.
-
 **Needs:** a modern browser with JavaScript on. Sound is best in Chrome, Edge, and Safari (speech voices vary by device — see [Audio & accessibility](#audio--accessibility)).
+
+---
+
+## Play on any device
+
+Picnic Math is a Progressive Web App (PWA): the whole game (about 500 KB including fonts and icons) is cached on the device by a service worker after the first load.
+
+| Device | How to get it |
+| --- | --- |
+| **iPhone / iPad** (Safari) | Open the link → **Share** button → **Add to Home Screen** → **Add**. It gets the sun icon and opens full screen. |
+| **Android** (Chrome) | Open the link → tap **Install app** (or menu **⋮ → Add to Home screen**). |
+| **Windows / ChromeOS** (Chrome, Edge) | Click the install icon in the address bar, or menu → **Install Picnic Math**. |
+| **Mac** (Chrome, Edge) | Click the install icon in the address bar (Safari: **File → Add to Dock**). |
+| **Firefox / anything else** | Just open the link — it plays fully in the tab. Firefox doesn't install web apps to the home screen; use Chrome/Safari for that. |
+
+- **Offline play:** after one visit over HTTPS, turn on airplane mode and reload — the app, both games, and today's stickers all still work. There is no "connection lost" screen.
+- **Touch:** tap works for every action (tap fruit to place it; tap a cookie to deal it to the emptiest plate; tap a plate cookie to send it back to the tray). Dragging works with mouse, finger, and stylus, and the page won't scroll while a fruit or cookie is being dragged.
+- **Sound on mobile:** the first tap unlocks narration and sound effects. On iPhone/iPad, check that the ringer switch isn't on silent if you want to hear the voice.
+- **Updates:** when online, the page itself is fetched from the network first, so changes go live on the next visit; the other files refresh quietly in the background. Offline, the cached copy loads instantly.
+- **Reset a device:** close the installed app/clear the tab's site data (or run `localStorage.removeItem('picnic-math-v1')` in the console).
+
+**Hosting it yourself:** the app is plain static files, so any HTTPS static host works (GitHub Pages, Netlify, Cloudflare Pages, Vercel, an S3 bucket). All paths are relative, so it also runs from a sub-folder like `/picnic-math/`. On this repo, GitHub Pages serves the `main` branch root. The service worker (`sw.js`) only activates on HTTPS or `localhost`; on a plain-http LAN address the game still plays online but won't cache for offline use.
 
 ---
 
@@ -154,8 +174,8 @@ These public resources informed the design. They are external links (not bundled
 
 ## Privacy & data
 
-- **No network requests at runtime.** Fonts, styles, scripts, art, and favicon are all local files. Nothing is sent anywhere, and there are no analytics, cookies, or third-party embeds.
-- **Only local storage** is used, under the key `picnic-math-v1`, holding: sound on/off, today's goals and their date, total rounds played (a counter, never shown as a score), and which Share Fair round is next.
+- **No tracking, no third-party requests.** Fonts, styles, scripts, art, and icons are all same-origin files. Nothing is sent anywhere, and there are no analytics, cookies, or third-party embeds. After the first visit, the service worker serves the files locally from the device cache.
+- **Only local storage** is used, under the key `picnic-math-v1`, holding: sound on/off, today's goals and their date, total rounds played (a counter, never shown as a score), and which Share Fair round is next. The service worker cache (`picnic-math-v1`) holds only the app's own files.
 - To reset everything, open the browser console and run `localStorage.removeItem('picnic-math-v1')`, or clear site data for the page.
 
 ---
@@ -165,16 +185,23 @@ These public resources informed the design. They are external links (not bundled
 ```text
 picnic-math/
 ├── index.html              App shell: top bar, SVG icon sprite, sunny meadow world, script/style order
+├── manifest.webmanifest    PWA manifest: name, sun icons, standalone display, start URL
+├── sw.js                   Service worker: precaches the app shell, serves offline, refreshes quietly
 ├── README.md               This file
 ├── assets/
-│   ├── favicon.svg         Smiling sun app icon
+│   ├── favicon.svg         Smiling sun favicon
+│   ├── icons/
+│   │   ├── icon-32.png             Browser tab icon
+│   │   ├── icon-192.png / icon-512.png   Home-screen / install icons
+│   │   ├── icon-maskable-512.png   Full-bleed icon for Android adaptive masks
+│   │   └── apple-touch-icon.png    iOS home-screen icon
 │   └── fonts/
 │       ├── fraunces-latin.woff2    Display face (headings, numbers)
 │       ├── nunito-latin.woff2      Rounded body/UI face
 │       ├── OFL-Fraunces.txt        SIL Open Font License 1.1
 │       └── OFL-Nunito.txt          SIL Open Font License 1.1
 ├── css/
-│   ├── base.css            Design tokens, fonts, meadow/sun/clouds/hills, top bar, shared buttons, focus + skip link
+│   ├── base.css            Design tokens, fonts, meadow/sun/clouds/hills, top bar, shared buttons, safe areas, focus + skip link
 │   ├── home.css            Home hero, Make 10 / Share Fair cards, goals card
 │   ├── game.css            Game panel shell, prompt bubble, Make 10 (die, ten-frame, tray, equation)
 │   ├── share.css           Share Fair plates, cookies, tray, slot layouts
@@ -186,7 +213,7 @@ picnic-math/
     ├── modals.js           Goals sticker-sheet dialog and grown-ups guide dialog
     ├── add.js              Make 10 game logic, narration, Count with me, celebration
     ├── share.js            Share Fair game logic, dealing/dragging, uneven + tidy flow, equal-groups celebration
-    └── boot.js             Starts the app on DOM ready
+    └── boot.js             Starts the app on DOM ready and registers the service worker (HTTPS/localhost only)
 ```
 
 **Small customization pointers**
@@ -194,6 +221,7 @@ picnic-math/
 - Daily goals and labels: `GOALS` in `js/core.js`.
 - Die range (currently 1–3): `max` in `startRoll()` in `js/add.js`.
 - Voice rate/pitch: the `rate` and `pitch` options in `js/audio.js`.
+- If you add or remove any file, update the `SHELL` list in `sw.js` and bump `CACHE` (e.g. `picnic-math-v2`) so installed copies refresh.
 
 ---
 
@@ -209,6 +237,12 @@ picnic-math/
 
 ## Testing notes
 
-The play flow was exercised in headless Chrome (Playwright) at desktop, tablet, and phone sizes, covering: a full Make 10 round, Count with me, reset/replay, drag and tap in Share Fair, uneven → Tidy up, the 2- and 4-plate rounds (including 12-cookie rounds), all three goal stickers earning and persisting across reload, daily reset behavior, sound toggle, goals and grown-ups dialogs, Escape/backdrop close, and focus trapping — with zero console or page errors. Layouts were visually reviewed at 1366×768, 1280×720, 1024×768, 768×1024, and 390×844.
+Checked with automated browser runs (Playwright) plus visual review of screenshots:
 
-If you change something and want to spot-check: open the app, play one Make 10 round, one Share Fair round, close and reload, and confirm the Goals count and sticker sheet still match.
+- **Play flow** (headless Chrome): 121 checks covering a full Make 10 round, Count with me, reset/replay, drag and tap in Share Fair, uneven → Tidy up, the 2- and 4-plate rounds (including 12-cookie rounds), all three goal stickers earning and persisting across reload, daily reset behavior, sound toggle, goals and grown-ups dialogs, Escape/backdrop close, and focus trapping.
+- **Touch** (phone profile with real touch events): tapping and finger-dragging fruit, cookies, and plate-to-plate moves, no page scroll during a drag, finishing a Share Fair round by tap, and "Share again" by tap — 16 checks.
+- **PWA / offline**: manifest and all icons load, the service worker installs and controls the page, all 23 app files are precached, a reload succeeds with the network switched off (fonts still load), and both games are playable offline — 11 checks.
+- **Cross-browser**: the home screen, a Make 10 round with mouse drag, Share Fair (drag, auto-deal, celebration, next round), dialogs, and PWA/offline reload also pass in Firefox. Safari/WebKit could not be launched on this Linux test machine; iOS-specific behavior is handled in code and noted above (speech unlocked on first tap, `-webkit-` audio/backdrop prefixes, safe-area insets, `100vh` fallbacks ahead of `100dvh`, guarded pointer capture).
+- **Layouts**: visual review at 320×568, 360×740, 390×844, 768×1024, 844×390 (phone landscape), 1024×768, 1280×640, 1366×768, 1280×720, and 1920×1080 — no horizontal overflow or clipped controls, zero console or page errors.
+
+If you change something and want to spot-check: open the app, play one Make 10 round, one Share Fair round, close and reload, and confirm the Goals count and sticker sheet still match. On the hosted copy, also reload once with airplane mode on.

@@ -65,7 +65,7 @@
   const COOKIE_NOTES = [349.23, 392.0, 440.0, 523.25, 587.33, 698.46, 783.99, 880.0, 1046.5, 1174.66, 1396.91, 1567.98];
 
   const Sound = {
-    unlock() { ensureCtx(); },
+    unlock() { ensureCtx(); unlockSpeech(); },
 
     tap() {
       tone(660, { type: 'triangle', vol: 0.055, dur: 0.09 });
@@ -151,6 +151,20 @@
   function stopSpeech() {
     try {
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    } catch (e) { /* no-op */ }
+  }
+
+  let speechUnlocked = false;
+  function unlockSpeech() {
+    // iOS Safari only allows speech to start from a tap. A silent utterance on
+    // the first tap unlocks narration that follows animations a moment later.
+    if (speechUnlocked) return;
+    speechUnlocked = true;
+    try {
+      if (!('speechSynthesis' in window) || !window.SpeechSynthesisUtterance) return;
+      const u = new SpeechSynthesisUtterance(' ');
+      u.volume = 0;
+      window.speechSynthesis.speak(u);
     } catch (e) { /* no-op */ }
   }
 
