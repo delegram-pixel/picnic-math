@@ -383,7 +383,7 @@
       if (cell) cell.classList.add('is-counting');
       prevCell = cell;
       Sound.fruit(i);
-      await speakAsync(numWord(i + 1), { fallbackMs: 480, maxMs: 950, rate: 0.82 });
+      await speakAsync(numWord(i + 1), { fallbackMs: 520, maxMs: 1500, rate: 0.82 });
     }
     if (run !== add.run) return;
     if (prevCell) prevCell.classList.remove('is-counting');

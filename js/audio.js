@@ -65,7 +65,7 @@
   const COOKIE_NOTES = [349.23, 392.0, 440.0, 523.25, 587.33, 698.46, 783.99, 880.0, 1046.5, 1174.66, 1396.91, 1567.98];
 
   const Sound = {
-    unlock() { ensureCtx(); unlockSpeech(); },
+    unlock() { ensureCtx(); unlockNarration(); },
 
     tap() {
       tone(660, { type: 'triangle', vol: 0.055, dur: 0.09 });
@@ -148,30 +148,159 @@
     return english.find(v => /female|woman|natural/i.test(v.name || '')) || english[0] || voices[0] || null;
   }
 
+  /* ---------------------------------------------------------------------
+     Narration: bundled recordings first, the device's voice as a fallback
+     --------------------------------------------------------------------- */
+
+  // Generated lookup: spoken line -> MP3 in assets/voice/ (see tools/voice_gen.py).
+  const CLIP_MAP = (window.PICNIC_VOICE && typeof window.PICNIC_VOICE === 'object') ? window.PICNIC_VOICE : {};
+  // 40 ms of silence, played once on the first tap to unlock clip playback on iOS.
+  const SILENT_WAV = 'data:audio/wav;base64,UklGRmQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YUABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
+
+  let clipEl = null;
+  let activeClip = null;
+  let speakSeq = 0;
+  let narrationUnlocked = false;
+
+  function normalizeText(text) {
+    return String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+  }
+
+  function clipURL(text) {
+    const key = normalizeText(text);
+    return Object.prototype.hasOwnProperty.call(CLIP_MAP, key) ? CLIP_MAP[key] : null;
+  }
+
+  function getClipEl() {
+    if (!clipEl) {
+      clipEl = new Audio();
+      clipEl.preload = 'auto';
+      try { clipEl.setAttribute('playsinline', ''); } catch (e) { /* no-op */ }
+    }
+    return clipEl;
+  }
+
+  function cancelClip(result) {
+    if (activeClip) {
+      const c = activeClip;
+      activeClip = null;
+      c.cancel(result || { ok: true, cancelled: true });
+    }
+  }
+
+  // Play one recorded line. Always resolves with { ok } — never rejects.
+  function playClip(url) {
+    cancelClip();
+    return new Promise(resolve => {
+      let el;
+      try { el = getClipEl(); } catch (e) { resolve({ ok: false }); return; }
+      let settled = false;
+      let started = false;
+      let startTimer = null;
+      let endTimer = null;
+
+      const cleanup = () => {
+        clearTimeout(startTimer);
+        clearTimeout(endTimer);
+        el.removeEventListener('playing', onPlaying);
+        el.removeEventListener('ended', onEnded);
+        el.removeEventListener('error', onError);
+        if (activeClip === ctl) activeClip = null;
+      };
+      const finish = (result) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        resolve(result);
+      };
+      const armEndGuard = () => {
+        clearTimeout(startTimer);
+        const left = (isFinite(el.duration) && el.duration > 0) ? Math.max(0, el.duration - (el.currentTime || 0)) : 15;
+        clearTimeout(endTimer);
+        endTimer = setTimeout(() => finish({ ok: true }), left * 1000 + 1500);
+      };
+      const onPlaying = () => {
+        if (settled) return;
+        started = true;
+        armEndGuard();
+      };
+      const onEnded = () => finish({ ok: true });
+      const onError = () => finish({ ok: false });
+      const ctl = {
+        cancel(result) {
+          if (settled) return;
+          try { el.pause(); } catch (e) { /* no-op */ }
+          finish(result || { ok: true, cancelled: true });
+        }
+      };
+
+      activeClip = ctl;
+      el.addEventListener('playing', onPlaying);
+      el.addEventListener('ended', onEnded);
+      el.addEventListener('error', onError);
+      // If the clip is missing or the browser refuses to play it, give up quickly
+      // so the caller can fall back to the device voice.
+      startTimer = setTimeout(() => {
+        if (settled || started) return;
+        try { el.pause(); } catch (e) { /* no-op */ }
+        finish({ ok: false });
+      }, 3000);
+      try {
+        el.pause();
+        el.src = url;
+        const p = el.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => {
+            if (settled || started) return;
+            started = true;
+            armEndGuard();
+          }, () => {
+            if (!started) finish({ ok: false });
+          });
+        }
+      } catch (e) {
+        finish({ ok: false });
+      }
+    });
+  }
+
+  function unlockNarration() {
+    // Browsers only allow sound to start from a tap. On the first tap, prime the
+    // shared clip element (and the speech fallback) so narration that follows an
+    // animation a moment later is allowed to play.
+    if (narrationUnlocked) return;
+    narrationUnlocked = true;
+    try {
+      const el = getClipEl();
+      if (!activeClip) {
+        el.src = SILENT_WAV;
+        const p = el.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => {
+            if (el.src === SILENT_WAV) { try { el.pause(); } catch (e) { /* no-op */ } }
+          }, () => {});
+        }
+      }
+    } catch (e) { /* no-op */ }
+    try {
+      if ('speechSynthesis' in window && window.SpeechSynthesisUtterance) {
+        const u = new SpeechSynthesisUtterance(' ');
+        u.volume = 0;
+        window.speechSynthesis.speak(u);
+      }
+    } catch (e) { /* no-op */ }
+  }
+
   function stopSpeech() {
+    speakSeq += 1;
+    cancelClip();
     try {
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     } catch (e) { /* no-op */ }
   }
 
-  let speechUnlocked = false;
-  function unlockSpeech() {
-    // iOS Safari only allows speech to start from a tap. A silent utterance on
-    // the first tap unlocks narration that follows animations a moment later.
-    if (speechUnlocked) return;
-    speechUnlocked = true;
-    try {
-      if (!('speechSynthesis' in window) || !window.SpeechSynthesisUtterance) return;
-      const u = new SpeechSynthesisUtterance(' ');
-      u.volume = 0;
-      window.speechSynthesis.speak(u);
-    } catch (e) { /* no-op */ }
-  }
-
-  function speak(text, opts) {
-    if (!soundEnabled() || !text) return;
+  function speakWithDeviceVoice(text, o) {
     if (!('speechSynthesis' in window) || !window.SpeechSynthesisUtterance) return;
-    const o = opts || {};
     try {
       if (o.interrupt !== false) window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
@@ -186,10 +315,26 @@
     } catch (e) { /* narration is a nice-to-have */ }
   }
 
-  function speakAsync(text, opts) {
+  function speak(text, opts) {
+    if (!soundEnabled() || !text) return;
     const o = opts || {};
-    const fallbackMs = o.fallbackMs == null ? 560 : o.fallbackMs;
-    const maxMs = o.maxMs == null ? 1700 : o.maxMs;
+    stopSpeech();
+    const token = speakSeq;
+    const url = clipURL(text);
+    if (!url) {
+      speakWithDeviceVoice(text, o);
+      return;
+    }
+    playClip(url).then(res => {
+      // A missing or unplayable clip falls back to the device voice — but only
+      // if nothing newer has been requested in the meantime.
+      if (!res.ok && !res.cancelled && token === speakSeq && soundEnabled()) {
+        speakWithDeviceVoice(text, o);
+      }
+    });
+  }
+
+  function speakAsyncWithDeviceVoice(text, o, fallbackMs, maxMs) {
     return new Promise(resolve => {
       if (!soundEnabled() || !text || !('speechSynthesis' in window) || !window.SpeechSynthesisUtterance) {
         setTimeout(resolve, fallbackMs);
@@ -222,6 +367,31 @@
     });
   }
 
+  function speakAsync(text, opts) {
+    const o = opts || {};
+    const fallbackMs = o.fallbackMs == null ? 560 : o.fallbackMs;
+    const maxMs = o.maxMs == null ? 1700 : o.maxMs;
+    return new Promise(resolve => {
+      if (!soundEnabled() || !text) {
+        setTimeout(resolve, fallbackMs);
+        return;
+      }
+      const url = clipURL(text);
+      if (!url) {
+        speakAsyncWithDeviceVoice(text, o, fallbackMs, maxMs).then(resolve);
+        return;
+      }
+      // Recorded clips resolve when the audio finishes, so on-screen highlights
+      // stay in step with the voice on every device.
+      stopSpeech();
+      const token = speakSeq;
+      playClip(url).then(res => {
+        if (res.ok || res.cancelled || token !== speakSeq) { resolve(); return; }
+        speakAsyncWithDeviceVoice(text, o, fallbackMs, maxMs).then(resolve);
+      });
+    });
+  }
+
   function init(getter) {
     getSoundOn = getter || (() => true);
     if ('speechSynthesis' in window) {
@@ -231,5 +401,5 @@
     }
   }
 
-  window.PicnicAudio = { init, Sound, speak, speakAsync, stopSpeech };
+  window.PicnicAudio = { init, Sound, speak, speakAsync, stopSpeech, clipURL };
 })();

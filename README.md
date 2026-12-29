@@ -4,7 +4,7 @@
 
 A calm, audio-first counting and fair-sharing playground for ages ~4–6 — built for a five-year-old who is just meeting addition and isn't ready for multiplication drills yet. Two hands-on games, three daily stickers, lots of gentle animation, no reading required to play.
 
-Everything is local: plain HTML, CSS, and JavaScript, original inline SVG art, bundled open-license fonts, synthesized sound effects, and your device's built-in voice. No frameworks, no build step, no network calls, no accounts, no tracking.
+Everything is local: plain HTML, CSS, and JavaScript, original inline SVG art, bundled open-license fonts, synthesized sound effects, and a bundled pack of natural-sounding voice clips (129 short recordings, generated once at build time so every device hears the same warm voice). No frameworks, no build step, no network calls, no accounts, no tracking.
 
 ---
 
@@ -27,13 +27,13 @@ python3 -m http.server 8765
 
 Then open <http://localhost:8765> on the computer, or `http://<computer-ip>:8765` on a tablet/phone on the same network.
 
-**Needs:** a modern browser with JavaScript on. Sound is best in Chrome, Edge, and Safari (speech voices vary by device — see [Audio & accessibility](#audio--accessibility)).
+**Needs:** a modern browser with JavaScript on. Narration uses the bundled voice clips, so it sounds the same everywhere; sound plays after the first tap (see [Audio & accessibility](#audio--accessibility)).
 
 ---
 
 ## Play on any device
 
-Picnic Math is a Progressive Web App (PWA): the whole game (about 500 KB including fonts and icons) is cached on the device by a service worker after the first load.
+Picnic Math is a Progressive Web App (PWA): the whole game (about 5 MB including fonts, icons, and all 129 voice clips) is cached on the device by a service worker after the first load.
 
 | Device | How to get it |
 | --- | --- |
@@ -157,10 +157,10 @@ These public resources informed the design. They are external links (not bundled
 ## Audio & accessibility
 
 **Sound and narration**
-- **Narration** uses the browser's built-in Web Speech API (no recorded voices, no downloads). It prefers a friendly English voice when the device offers one and speaks at a slightly slower rate for young listeners.
+- **Narration** plays bundled voice clips — one short MP3 per spoken line, generated with the natural-sounding Kokoro voice `af_heart` at a gentle pace for young listeners. Because the clips ship with the app, the voice sounds the same (and never robotic) on every phone, tablet, computer, and browser, and works offline. If a line ever has no clip (for example after editing the text), the app quietly falls back to the device's built-in Web Speech voice.
 - **Sound effects** are synthesized on the fly with the Web Audio API: mallet-like notes rising up the scale as fruit lands, a small run of notes when the die rolls, a soft descending two-note "not fair yet" motif (never a buzzer), and a bright chime phrase for making ten or sharing fairly.
 - The **speaker button** in the top bar turns sound and narration off/on and remembers the choice.
-- Speech is **best-effort**: some browsers (and some Linux/Chromebook setups) have no installed voices. The game is fully playable with visuals and sound effects alone, and Count with me keeps a calm counting rhythm even when speech is unavailable. On iOS or Chrome, the first tap on the page unlocks audio.
+- Voice clips also drive pacing: **Count with me** highlights each fruit as its number is spoken and moves on when the word ends. On iOS, Chrome, and Safari, the first tap on the page unlocks audio and clip playback (and primes the device-voice fallback). If audio is blocked or a clip is missing, the game stays fully playable with visuals and sound effects, and Count with me keeps a calm counting rhythm.
 - Visible on-screen text mirrors every spoken prompt, so the game also works with sound off.
 
 **Motor and visual access**
@@ -174,7 +174,7 @@ These public resources informed the design. They are external links (not bundled
 
 ## Privacy & data
 
-- **No tracking, no third-party requests.** Fonts, styles, scripts, art, and icons are all same-origin files. Nothing is sent anywhere, and there are no analytics, cookies, or third-party embeds. After the first visit, the service worker serves the files locally from the device cache.
+- **No tracking, no third-party requests.** Fonts, styles, scripts, art, icons, and voice clips are all same-origin files. Nothing is sent anywhere, and there are no analytics, cookies, or third-party embeds. After the first visit, the service worker serves the files locally from the device cache.
 - **Only local storage** is used, under the key `picnic-math-v1`, holding: sound on/off, today's goals and their date, total rounds played (a counter, never shown as a score), and which Share Fair round is next. The service worker cache (`picnic-math-v1`) holds only the app's own files.
 - To reset everything, open the browser console and run `localStorage.removeItem('picnic-math-v1')`, or clear site data for the page.
 
@@ -190,6 +190,7 @@ picnic-math/
 ├── README.md               This file
 ├── assets/
 │   ├── favicon.svg         Smiling sun favicon
+│   ├── voice/              Bundled narration: 129 short MP3s (one per spoken line)
 │   ├── icons/
 │   │   ├── icon-32.png             Browser tab icon
 │   │   ├── icon-192.png / icon-512.png   Home-screen / install icons
@@ -208,12 +209,15 @@ picnic-math/
 │   └── overlays.css        Goals sheet, grown-ups guide, celebrations, confetti/seal animations, responsive rules
 └── js/
     ├── art.js              Original SVG builders (fruit, cookie, basket, die pips, icons), number words, reduced-motion helper
-    ├── audio.js            Web Audio synth effects + Web Speech narration queue (speak / speakAsync)
+    ├── voice-map.js        Generated lookup: spoken line -> MP3 in assets/voice/ (written by tools/voice_gen.py)
+    ├── audio.js            Web Audio synth effects + narration player (bundled clips first, device-voice fallback)
     ├── core.js             State + localStorage, goals, home/navigation, pointer drag engine, FLIP helper, confetti, dialogs + focus trap
     ├── modals.js           Goals sticker-sheet dialog and grown-ups guide dialog
     ├── add.js              Make 10 game logic, narration, Count with me, celebration
     ├── share.js            Share Fair game logic, dealing/dragging, uneven + tidy flow, equal-groups celebration
     └── boot.js             Starts the app on DOM ready and registers the service worker (HTTPS/localhost only)
+└── tools/
+    └── voice_gen.py        Build-time script that renders the narration MP3s and js/voice-map.js (not loaded by the app)
 ```
 
 **Small customization pointers**
@@ -221,13 +225,15 @@ picnic-math/
 - Daily goals and labels: `GOALS` in `js/core.js`.
 - Die range (currently 1–3): `max` in `startRoll()` in `js/add.js`.
 - Voice rate/pitch: the `rate` and `pitch` options in `js/audio.js`.
-- If you add or remove any file, update the `SHELL` list in `sw.js` and bump `CACHE` (e.g. `picnic-math-v2`) so installed copies refresh.
+- If you add or remove any app file or voice clip, update the `SHELL` list in `sw.js` and bump `CACHE` (e.g. `picnic-math-v3`) so installed copies refresh.
+- If you change any spoken line (in `js/add.js`, `js/share.js`, `js/core.js`, or the sound toggle in `js/audio.js`), add the new sentence to `tools/voice_gen.py`, re-run it (instructions are at the top of that file), then update `SHELL`/`CACHE` in `sw.js`. Any line you forget keeps working through the device-voice fallback.
 
 ---
 
 ## Credits & licenses
 
 - **Design, writing, code, and inline SVG artwork** — made for this project.
+- **Narration voice** — generated at build time with **Kokoro-82M** (© hexgrad, Apache License 2.0, <https://huggingface.co/hexgrad/Kokoro-82M>) via **kokoro-onnx** (MIT, <https://github.com/thewh1teagle/kokoro-onnx>), using the `af_heart` voice. The rendered MP3 clips in `assets/voice/` are bundled with the app; the model itself is not included and no speech synthesis runs in the browser during normal play.
 - **Fraunces** — Copyright 2018 The Fraunces Project Authors (<https://github.com/undercasetype/Fraunces>), licensed under the SIL Open Font License 1.1. Full license: `assets/fonts/OFL-Fraunces.txt`.
 - **Nunito** — Copyright 2014 The Nunito Project Authors (<https://github.com/googlefonts/nunito>), licensed under the SIL Open Font License 1.1. Full license: `assets/fonts/OFL-Nunito.txt`.
 - **Icons, favicon, fruit, cookies, bee, sun, clouds, hills, daisies** — original inline SVG in `index.html`, `assets/favicon.svg`, and `js/art.js`; no third-party icon sets are bundled.
@@ -239,9 +245,10 @@ picnic-math/
 
 Checked with automated browser runs (Playwright) plus visual review of screenshots:
 
-- **Play flow** (headless Chrome): 121 checks covering a full Make 10 round, Count with me, reset/replay, drag and tap in Share Fair, uneven → Tidy up, the 2- and 4-plate rounds (including 12-cookie rounds), all three goal stickers earning and persisting across reload, daily reset behavior, sound toggle, goals and grown-ups dialogs, Escape/backdrop close, and focus trapping.
+- **Play flow** (headless Chrome): ~110 checks covering a full Make 10 round, Count with me, reset/replay, drag and tap in Share Fair, uneven → Tidy up, the 2- and 4-plate rounds (including 12-cookie rounds), all three goal stickers earning and persisting across reload, daily reset behavior, sound toggle, goals and grown-ups dialogs, Escape/backdrop close, and focus trapping.
+- **Voice pack**: every possible narration line (all 129: roll and equation prompts, fruit names, counting 1–10, celebrations with each sticker message, fair-share explanations, round intros) is present in the lookup map and every file loads as audio; Make 10, Count with me, Share Fair, celebrations, and the sound toggle play the recorded clips (Count with me in order, none falling back to device speech), an unknown line falls back gracefully, and the clips also play offline — 14 checks.
 - **Touch** (phone profile with real touch events): tapping and finger-dragging fruit, cookies, and plate-to-plate moves, no page scroll during a drag, finishing a Share Fair round by tap, and "Share again" by tap — 16 checks.
-- **PWA / offline**: manifest and all icons load, the service worker installs and controls the page, all 23 app files are precached, a reload succeeds with the network switched off (fonts still load), and both games are playable offline — 11 checks.
+- **PWA / offline**: manifest and all icons load, the service worker installs and controls the page, all 23 app files and all 129 voice clips are precached, a reload succeeds with the network switched off (fonts and a voice clip still play), and both games are playable offline — 13 checks.
 - **Cross-browser**: the home screen, a Make 10 round with mouse drag, Share Fair (drag, auto-deal, celebration, next round), dialogs, and PWA/offline reload also pass in Firefox. Safari/WebKit could not be launched on this Linux test machine; iOS-specific behavior is handled in code and noted above (speech unlocked on first tap, `-webkit-` audio/backdrop prefixes, safe-area insets, `100vh` fallbacks ahead of `100dvh`, guarded pointer capture).
 - **Layouts**: visual review at 320×568, 360×740, 390×844, 768×1024, 844×390 (phone landscape), 1024×768, 1280×640, 1366×768, 1280×720, and 1920×1080 — no horizontal overflow or clipped controls, zero console or page errors.
 
