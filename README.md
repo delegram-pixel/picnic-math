@@ -12,7 +12,7 @@ Everything is local: plain HTML, CSS, and JavaScript, original inline SVG art, b
 
 **Option A — play online (any device)**
 
-Open **<https://delegram-pixel.github.io/picnic-math/>** on a phone, tablet, or computer. Add it to the home screen and it behaves like an app — full screen, its own sun icon, and it keeps working offline after the first visit.
+Open **<https://picnic-math.vercel.app/>** on a phone, tablet, or computer. Add it to the home screen and it behaves like an app — full screen, its own sun icon, and it keeps working offline after the first visit.
 
 **Option B — just open it**
 
@@ -49,7 +49,7 @@ Picnic Math is a Progressive Web App (PWA): the whole game (about 5 MB including
 - **Updates:** when online, the page itself is fetched from the network first, so changes go live on the next visit; the other files refresh quietly in the background. Offline, the cached copy loads instantly.
 - **Reset a device:** close the installed app/clear the tab's site data (or run `localStorage.removeItem('picnic-math-v1')` in the console).
 
-**Hosting it yourself:** the app is plain static files, so any HTTPS static host works (GitHub Pages, Netlify, Cloudflare Pages, Vercel, an S3 bucket). All paths are relative, so it also runs from a sub-folder like `/picnic-math/`. On this repo, GitHub Pages serves the `main` branch root. The service worker (`sw.js`) only activates on HTTPS or `localhost`; on a plain-http LAN address the game still plays online but won't cache for offline use.
+**Hosting:** the live copy is on Vercel at <https://picnic-math.vercel.app/>, connected to the `main` branch of <https://github.com/delegram-pixel/picnic-math> — pushing to `main` deploys automatically. The app is plain static files, so any HTTPS static host works (Vercel, Netlify, Cloudflare Pages, GitHub Pages, an S3 bucket), and all paths are relative, so it also runs from a sub-folder. The service worker (`sw.js`) only activates on HTTPS or `localhost`; on a plain-http LAN address the game still plays online but won't cache for offline use.
 
 ---
 
@@ -248,7 +248,8 @@ Checked with automated browser runs (Playwright) plus visual review of screensho
 - **Play flow** (headless Chrome): ~110 checks covering a full Make 10 round, Count with me, reset/replay, drag and tap in Share Fair, uneven → Tidy up, the 2- and 4-plate rounds (including 12-cookie rounds), all three goal stickers earning and persisting across reload, daily reset behavior, sound toggle, goals and grown-ups dialogs, Escape/backdrop close, and focus trapping.
 - **Voice pack**: every possible narration line (all 129: roll and equation prompts, fruit names, counting 1–10, celebrations with each sticker message, fair-share explanations, round intros) is present in the lookup map and every file loads as audio; Make 10, Count with me, Share Fair, celebrations, and the sound toggle play the recorded clips (Count with me in order, none falling back to device speech), an unknown line falls back gracefully, and the clips also play offline — 14 checks.
 - **Touch** (phone profile with real touch events): tapping and finger-dragging fruit, cookies, and plate-to-plate moves, no page scroll during a drag, finishing a Share Fair round by tap, and "Share again" by tap — 16 checks.
-- **PWA / offline**: manifest and all icons load, the service worker installs and controls the page, all 23 app files and all 129 voice clips are precached, a reload succeeds with the network switched off (fonts and a voice clip still play), and both games are playable offline — 13 checks.
+- **PWA / offline**: manifest and all icons load, the service worker installs and controls the page, all 23 app files and all 129 voice clips are precached, a reload succeeds with the network switched off (fonts and a voice clip still play), and both games are playable offline — 13 checks locally and 14 checks against the live Vercel URL (which also confirms the voice clip plays and Make 10 works in airplane mode).
+- **`file://` mode**: opening `index.html` straight from disk still loads all 129 voice clips and plays them.
 - **Cross-browser**: the home screen, a Make 10 round with mouse drag, Share Fair (drag, auto-deal, celebration, next round), dialogs, and PWA/offline reload also pass in Firefox. Safari/WebKit could not be launched on this Linux test machine; iOS-specific behavior is handled in code and noted above (speech unlocked on first tap, `-webkit-` audio/backdrop prefixes, safe-area insets, `100vh` fallbacks ahead of `100dvh`, guarded pointer capture).
 - **Layouts**: visual review at 320×568, 360×740, 390×844, 768×1024, 844×390 (phone landscape), 1024×768, 1280×640, 1366×768, 1280×720, and 1920×1080 — no horizontal overflow or clipped controls, zero console or page errors.
 
